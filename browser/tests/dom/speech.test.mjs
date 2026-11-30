@@ -374,3 +374,88 @@ test(
     await page.close();
   },
 );
+
+test(
+  'a PEA server with no local model answering still connects, and lists provider voices',
+  { skip, timeout: 90000 },
+  async () => {
+    // Its own stack: the model machine lists nothing, which the gateway reports as not answering.
+    const models = [],
+      wrong = 'wrong-synthetic-connection-token-0000000';
+    const bare = await startStack(() => 'unused', {
+      models,
+      voices: (request) =>
+        request.method === 'GET' && request.path.startsWith('/model')
+          ? {
+              type: 'application/json',
+              data: JSON.stringify({
+                items: request.path.includes('licensed=true')
+                  ? [{ _id: 'c1b2c3d4e5f60718293a4b5c6d7e8f90', title: 'Synthetic Narrator' }]
+                  : [],
+              }),
+            }
+          : null,
+    });
+    try {
+      const page = await bare.browser.newPage();
+      await page.goto(bare.gateway.origin + '/');
+      await page.waitFor(
+        `document.querySelector('#local-connect').onclick && !document.querySelector('#local-connect').disabled`,
+        'the app to finish starting',
+      );
+      const noteHas = (words, what) =>
+        page.waitFor(
+          `document.querySelector('#connection-note').textContent.includes(${JSON.stringify(words)})`,
+          what,
+        );
+      const localOptions = () =>
+        page.evaluate(
+          `[...document.querySelector('#chat-model').options].filter((o) => o.value.startsWith('local:')).length`,
+        );
+
+      // Before the tab is connected, a provider key lists nothing and nothing is sent.
+      await page.fill('#provider-voice', 'fish');
+      await page.fill('#provider-voice-key', fishKey);
+      assert.match(await page.text('#provider-voice-status'), /no local model has to be running/);
+      await page.click('#provider-voice-load');
+      assert.match(await page.text('#provider-voice-note'), /Connect your PEA gateway under Local model first/);
+      assert.equal(bare.voices.requests.length, 0);
+
+      // A wrong token is refused as before.
+      await page.fill('#local-token', wrong);
+      await page.click('#local-connect');
+      await noteHas('Local server token rejected', 'the wrong token to be refused');
+      assert.equal(await page.evaluate(`document.querySelector('#active-model').hidden`), true);
+      await page.click('#provider-voice-load');
+      assert.equal(bare.voices.requests.length, 0);
+
+      // The right token connects although no model answers.
+      await page.fill('#local-token', bare.gateway.token);
+      await page.click('#local-connect');
+      await noteHas('Connected to this PEA server. No local model is answering', 'the connection with no model');
+      await page.waitFor(
+        `document.getElementById('connection-status').textContent === 'Connected · no Chat model chosen yet'`,
+        'the status of a connection with no model',
+      );
+      assert.equal(await localOptions(), 0);
+      assert.equal(await page.evaluate(`document.querySelector('#local-token').value`), '');
+
+      // Voices are now listed through the gateway.
+      await page.click('#provider-voice-load');
+      await page.waitFor(
+        `[...document.querySelector('#provider-voice-choice').options].some((o) => o.textContent === 'Synthetic Narrator')`,
+        'the licensed voice',
+      );
+      assert.match(await page.text('#provider-voice-note'), /You have made no voices of your own on Fish Audio/);
+      assert.equal(bare.voices.requests.filter((r) => r.method === 'GET').length, 2);
+
+      // A model started later is listed by pressing Connect again, without the token being pasted again.
+      models.push('synthetic-model');
+      await page.click('#local-connect');
+      await noteHas('Local model list loaded', 'the model list once a model answers');
+      assert.equal(await localOptions(), 1);
+    } finally {
+      await bare.close();
+    }
+  },
+);

@@ -2,6 +2,17 @@
 
 Notable user-facing changes. Versions follow semantic versioning; dated entries use Added, Changed and Fixed sections. Development builds are not published releases. The native iOS product has its own release process.
 
+## [0.1.0-rc.4.dev.90] - 2026-11-29
+
+### Fixed
+
+- **Connecting to your PEA server no longer needs a local model to be running.** Under Connections → Local model, pasting the connection token and pressing Connect used to fail with “Local model unavailable” whenever no local model answered, and the tab stayed unconnected. Voice providers (ElevenLabs, Fish Audio), web search and the page reader all go through that connection, so someone using only OpenRouter could not list provider voices at all: Voice providers only said to connect the gateway. A token the server accepts now connects with no local model to choose, and PEA says so. A wrong token is refused as before.
+
+### Changed
+
+- With the token field empty, pressing Connect in a tab that is already connected asks the server for its models again, so a local model started later can be listed without pasting the token a second time.
+- The status line says “PEA server connected · no local model answering” in place of “Local model connected” when that is the case, and Voice providers says that no local model has to be running.
+
 ## [0.1.0-rc.4.dev.89] - 2026-11-27
 
 ### Added
