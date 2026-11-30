@@ -55,6 +55,15 @@ test('the owner’s own words go to a place only when they plainly ask for one',
     ['open backup settings', 'backup'],
     ['show podcasts settings', 'curated-sources'],
     ['open elevenlabs settings', 'voices'],
+    // The cards on Today that hold a setting are places too.
+    ['where do I set the weather lookup for where you are in the settings', 'weather'],
+    ['where do I set the forecast for your hometown?', 'weather'],
+    ['how do I change the town or city', 'weather'],
+    ['open weather settings', 'weather'],
+    ['how do I turn off weather', 'weather'],
+    ['how do I add a news feed', 'headlines'],
+    ['where do I set up local news in settings', 'headlines'],
+    ['open lookups settings', 'lookups'],
   ])
     assert.equal(ownerSettings(said), place, said);
   for (const said of [
@@ -230,4 +239,12 @@ test('the assistant is called PEA in what the owner reads and what a model is to
     });
   }
   assert.deepEqual(found, []);
+});
+
+test('the model is told the weather card is the place for the weather, and that it is not given the forecast', () => {
+  assert.match(settingsGuidance, /weather \(Weather\)/);
+  assert.match(settingsGuidance, /headlines \(Headlines\)/);
+  assert.match(settingsGuidance, /lookups \(Built-in lookups\)/);
+  assert.match(settingsGuidance, /the place is weather: .*none of it is given to you, so offer the place and do not state the weather/);
+  assert.match(settingsOpenLine('weather'), /never given to you/);
 });

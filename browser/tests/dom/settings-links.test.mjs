@@ -184,6 +184,19 @@ test(
     // A place on a workspace: the workspace is brought in and the section opened.
     await type(page, 'show podcasts settings');
     await page.waitFor(`document.getElementById('curated-section').open`, 'Curated sources');
+
+    // The weather card is a place, however the owner words where it is.
+    assert.equal(await page.evaluate(`document.getElementById('weather-section').open`), false);
+    await type(page, 'where do I set the weather lookup for where you are in the settings');
+    await page.waitFor(`document.getElementById('weather-section').open`, 'the Weather card');
+    assert.equal(await page.evaluate(`document.getElementById('connections').open`), false);
+    // A section inside a folded card unfolds the card.
+    await page.evaluate(`document.getElementById('curated-section').open = false`);
+    await type(page, 'open lookups settings');
+    await page.waitFor(
+      `document.getElementById('curated-section').open && document.getElementById('lookups').classList.contains('settings-here')`,
+      'the lookup switches',
+    );
     await page.close();
   },
 );
