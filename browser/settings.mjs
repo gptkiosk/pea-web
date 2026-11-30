@@ -234,6 +234,39 @@ export const settingsPlaces = {
     also: ['encrypted backup and restore', 'restore', 'backup and restore', 'backup'],
     holds: 'making an encrypted backup of the library and restoring one',
   },
+  weather: {
+    title: 'Weather',
+    tab: 'today',
+    group: 'weather-section',
+    also: [
+      'weather lookup',
+      'weather place',
+      'weather card',
+      'weather location',
+      'weather forecast',
+      'forecast',
+      'town or city',
+      'home town weather',
+      'hometown weather',
+    ],
+    holds:
+      'the forecast card on Today: a field for one town or city, a Find place button, the units, Refresh and Turn weather off. The forecast is shown to the owner only and is never given to you',
+  },
+  headlines: {
+    title: 'Headlines',
+    tab: 'today',
+    group: 'headlines-section',
+    also: ['news', 'local news', 'news feeds', 'news feed', 'feeds', 'feed', 'rss', 'rss feeds'],
+    holds: 'the news feeds the owner added, a field to add another, and Refresh',
+  },
+  lookups: {
+    title: 'Built-in lookups',
+    tab: 'today',
+    group: 'lookups',
+    also: ['lookups', 'lookup switches', 'public lookups', 'wikipedia lookup', 'tv show lookup'],
+    holds:
+      'one switch for each public service PEA can ask (weather, Wikipedia, TV shows and the others listed there); a service switched off is asked nothing',
+  },
   'curated-sources': {
     title: 'Curated sources',
     tab: 'today',
@@ -279,7 +312,11 @@ export function ownerSettings(text) {
     const of = said.match(/ (?:settings?|setup|options) (?:for|of) (?:the |my )?(.+)$/);
     return of ? (names.get(of[1]) ?? null) : null;
   }
-  m = said.match(
+  // "where do I set the weather lookup for where you are in the settings" asks about weather.
+  const about = said
+    .replace(/ (?:in|under|inside) (?:the |your |pea |peas )?settings$/, '')
+    .replace(/ for (?:where you (?:are|live)|your (?:home ?town|home|town|city)|you|pea)$/, '');
+  m = about.match(
     /^(?:where (?:do|can|would|should) i|how (?:do|can|would|should) i|i (?:want|need) to|help me) (?:set up|set|enter|change|put|add|paste|connect|turn on|turn off|switch on|switch off|find|choose|pick) (?:the |my |a |an )?(.+?)(?: (?:settings?|setup|connection|account|go|live))?$/,
   );
   return m ? (names.get(m[1]) ?? null) : null;
@@ -308,7 +345,7 @@ export function placeInAddress(hash) {
 }
 
 export const settingsGuidance =
-  'When the owner asks where a setting is or how to set something up in PEA, or something failed because a setting is missing, you may offer one fenced pea-nav JSON block with exactly {"op":"settings","place":"web-search"}. The first line of the block must be three backticks followed by pea-nav, never json. Choose the most exact place: for Google, Gmail or Calendar it is google, not connections. It only offers a button the owner can press to open that panel; it changes no setting, grants nothing and does not open by itself, so never say you opened it. Places: ' +
+  'When the owner asks where a setting is or how to set something up in PEA, or something failed because a setting is missing, you may offer one fenced pea-nav JSON block with exactly {"op":"settings","place":"web-search"}. The first line of the block must be three backticks followed by pea-nav, never json. Choose the most exact place: for Google, Gmail or Calendar it is google, not connections. For the weather, the forecast, or the town or city it is for, the place is weather: that card on Today shows the forecast to the owner and none of it is given to you, so offer the place and do not state the weather. It only offers a button the owner can press to open that panel; it changes no setting, grants nothing and does not open by itself, so never say you opened it. Places: ' +
   Object.entries(settingsPlaces)
     .map(([id, place]) => `${id} (${place.title})`)
     .join(', ') +

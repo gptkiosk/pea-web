@@ -380,6 +380,9 @@ export function installSettings({ openers, tab, notice, status = () => '' }) {
     if (group) {
       if (!tiles || place.dialog === 'connections') group.hidden = false;
       if ('open' in group) group.open = true;
+      // A section inside a folded card is reached by unfolding the card.
+      for (let outer = group.parentElement?.closest('details'); outer; outer = outer.parentElement?.closest('details'))
+        outer.open = true;
       // After the panel has been laid out, so the section is at the top of what is seen.
       requestAnimationFrame(() => group.scrollIntoView({ block: 'start' }));
       for (const marked of document.querySelectorAll('.settings-here'))

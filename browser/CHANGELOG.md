@@ -2,6 +2,16 @@
 
 Notable user-facing changes. Versions follow semantic versioning; dated entries use Added, Changed and Fixed sections. Development builds are not published releases. The native iOS product has its own release process.
 
+## [0.1.0-rc.4.dev.91] - 2026-11-29
+
+### Fixed
+
+- **PEA knows where the weather is set.** Asked “where do I set the weather lookup for where you are in the settings”, PEA guessed Web search, because the list of settings PEA is given had no entry for the Weather card. The cards on Today that hold a setting are now on that list: **Weather** (the town or city and its forecast), **Headlines** (your news feeds) and **Built-in lookups** (the switch for each public service). Asking where to set any of them, in your own words, opens that card on Today, and a model can offer a button for it.
+
+### Changed
+
+- A question about a setting may end with “in the settings” or “for where you are”, “for your hometown” and the like, and is still understood.
+- PEA is told that the forecast on Today is shown to you only and is not given to PEA, so PEA offers the card instead of guessing the weather.
 ## [0.1.0-rc.4.dev.90] - 2026-11-29
 
 ### Fixed

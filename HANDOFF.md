@@ -23,6 +23,17 @@ Storage note for anyone testing: a library or board unlocked by `0.1.0-dev.16` o
 
 Resume: branch from `main`, keep one bounded slice per pull request, stage named files, run the four checks above before every commit, and add a dated section here with exact source, tests and limits. Do not infer provider authority, private runtime state or deployment permission from this handoff; any operator-run preview is documented outside this repository.
 
+## The settings guide knows the cards on Today — 2026-11-29
+
+Version `0.1.0-rc.4.dev.91`. Asked for by the owner: “Settings should be looped in so PEA can tell me where to set this up so like iOS app she can tell me things about her hometown of Santa Barbara (like she is there)”, with a chat in which PEA sent a weather question to Web search.
+
+- Cause: `settingsPlaces` in `browser/settings.mjs` had no place for the Weather card, so neither the fixed rules nor the model had one to name.
+- Source, `browser/settings.mjs`: three places on the Today workspace, `weather` (`#weather-section`), `headlines` (`#headlines-section`) and `lookups` (`#lookups`, the switches inside Curated sources). `ownerSettings` drops a trailing “in the settings” and “for where you are / your hometown / you / PEA” before matching a name. `settingsGuidance` names weather as the place for the weather and says the forecast is not given to the model.
+- Source, `browser/settings-ui.mjs`: going to a section inside a folded card unfolds the card.
+- This slice gives PEA the way to the setting only. The forecast is still shown to the owner alone and no weather goes to a model, so PEA still cannot say what the weather is in the town chosen for PEA. That is the remaining difference from the iPhone app here (“parsing a home city for weather and news” in `browser/docs/PARITY.md`).
+- Tests: `browser/tests/settings.test.mjs` (owner phrasings for the three places, and one new on what the model is told). `browser/tests/dom/settings-links.test.mjs` (the owner's own sentence opens the Weather card and no settings window; the lookup switches unfold Curated sources).
+- Known gaps: what a real model answers with the longer list was not tried. The Weather card's town is one place for the owner; nothing ties it to the home chosen for PEA in the interview.
+- Next action: owner asks PEA where to set the weather, and decides whether the forecast for PEA's home may be given to the model in Chat.
 ## Connecting with no local model answering — 2026-11-29
 
 Version `0.1.0-rc.4.dev.90`. Reported by the owner: “pea web voices are not listing after entering fish api key”, in PEA for Mac, where Voice providers asked for the gateway connection. Fish Audio's list and the gateways were checked and are not at fault.
