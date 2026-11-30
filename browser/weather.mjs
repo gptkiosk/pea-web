@@ -1,5 +1,6 @@
 // The weather card's rules, as plain data and pure functions. The owner's browser asks Open-Meteo
-// directly, and only after the owner has agreed to that; nothing here goes to a model.
+// directly, and only after the owner has agreed to that. Nothing here goes to a model unless the
+// owner ticks the card's own sharing box; `weatherGuidance` is then the whole of what is told.
 // Open-Meteo's free service is for non-commercial use, needs no key, and asks for a visible credit.
 import { containsCredential } from './connections.mjs';
 
@@ -196,7 +197,52 @@ export function validSavedWeather(value) {
 export const weatherConsent = [
   'Weather comes from Open-Meteo, a public weather service in Switzerland. PEA does not run it.',
   'Your browser will contact it directly: once to look up the place you type, and then for the forecast each time you open PEA or press Refresh. It sees your network address, the place name you type and the place’s position to about a kilometre. Its terms say its logs are kept for 90 days.',
-  'Nothing else is sent: no account, no chat, no key. The weather is shown to you only and is not given to your model.',
+  'Nothing else is sent: no account, no chat, no key. The weather is shown to you only. It is given to your model only if you tick the box for that on the card, which is off until you do.',
   'Open-Meteo’s free service is for personal, non-commercial use. If you run PEA for a business, do not turn this on without their paid plan.',
   'The place and unit are saved on this browser, in plain form, until you turn weather off.',
 ].join('\n\n');
+
+// Whether the card's town is the one the owner named as PEA's home, going by the owner's own words:
+// the town's name appears in them as whole words ("Santa Barbara, California" names Santa Barbara).
+const words = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+export function isHomePlace(place, home) {
+  const name = words(place?.name),
+    said = words(home);
+  return name.length >= 2 && said.length <= 600 && ` ${said} `.includes(` ${name} `);
+}
+
+// A forecast older than this is not told to a model; the card refreshes long before.
+export const weatherShareAge = 3 * 60 * 60 * 1000;
+// What the model is told when the owner shares the card: the place, the figures on the card and
+// when they were read, and whether this is the town PEA calls home. '' when there is nothing fresh.
+export function weatherGuidance({ place, unit, forecast, fetchedAt, home = '', now = Date.now() }) {
+  if (!validPlace(place) || !weatherUnits.includes(unit) || !forecast?.now || !Array.isArray(forecast.days))
+    return '';
+  const age = now - fetchedAt;
+  if (!Number.isFinite(age) || age < -60000 || age > weatherShareAge) return '';
+  const deg = unit === 'fahrenheit' ? '°F' : '°C',
+    speed = unit === 'fahrenheit' ? 'mph' : 'km/h',
+    minutes = Math.max(0, Math.round(age / 60000)),
+    read = minutes < 2 ? 'just now' : minutes < 90 ? `${minutes} minutes ago` : `about ${Math.round(minutes / 60)} hours ago`,
+    days = forecast.days
+      .slice(0, 3)
+      .map(
+        (day, i) =>
+          `${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : 'The day after'} (${day.date}): ${describeWeather(day.code)}, high ${day.high}${deg}, low ${day.low}${deg}` +
+          (day.rain === null ? '' : `, ${day.rain}% chance of rain`),
+      )
+      .join('\n'),
+    atHome = isHomePlace(place, home);
+  return (
+    `WEATHER (the owner chose to share the Weather card on Today with you; figures from Open-Meteo, read ${read}) for ${placeLabel(place)}:\n` +
+    `Now: ${forecast.now.temperature}${deg}, ${describeWeather(forecast.now.code)}, wind ${forecast.now.wind} ${speed}\n${days}\n` +
+    (atHome
+      ? 'This is the town the owner chose as your home. When the weather comes up or the owner asks, speak of it as the weather where you are, in your own voice and briefly; do not recite it unasked, and do not bring it into every reply.'
+      : 'This is the place the owner chose for the card. It is not where you are; say what it is like there when asked.') +
+    ' State only these figures: no others, no warnings or alerts, and no news or events. If asked for more than is here, say this is all the card holds. You are an AI and this is a forecast you were given, which you say plainly if asked how you know.'
+  );
+}

@@ -69,7 +69,7 @@ test(
     await page.evaluate(`document.getElementById('weather-form').requestSubmit()`);
     await page.waitFor(`document.querySelector('#review').open`, 'the review');
     const review = await page.text('#review-body');
-    for (const said of [/Open-Meteo/, /network address/, /not given to your model/, /non-commercial/])
+    for (const said of [/Open-Meteo/, /network address/, /given to your model only if you tick the box for that on the card/, /non-commercial/])
       assert.match(review, said);
     await page.click('#review-cancel');
     await page.waitFor(`!document.querySelector('#review').open`);

@@ -2,6 +2,17 @@
 
 Notable user-facing changes. Versions follow semantic versioning; dated entries use Added, Changed and Fixed sections. Development builds are not published releases. The native iOS product has its own release process.
 
+## [0.1.0-rc.4.dev.92] - 2026-11-29
+
+### Added
+
+- **PEA can speak of the weather in the town on your Weather card.** The card on Today has a new box, **Let my model see this forecast in Chat for this profile**. It is off until you tick it. On, the place name and the figures on the card (now, and the three days shown) go with your Chat messages, after the usual sharing review shows you exactly what is sent. If the town is the one you gave PEA as home in the interview, PEA is told it is the weather where PEA is and speaks of it that way; otherwise PEA is told it is your chosen place. PEA is told to state only those figures and nothing about alerts, news or events.
+
+### Changed
+
+- The weather review now says the forecast is given to your model only if you tick that box. Before, it said the weather was never given to a model.
+- A forecast more than three hours old is not sent. Greenhouse is never given it. The place's position is not sent, only its name.
+
 ## [0.1.0-rc.4.dev.91] - 2026-11-29
 
 ### Fixed

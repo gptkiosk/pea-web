@@ -61,6 +61,7 @@ import { installDragDrop, makeMessageDraggable } from './dragdrop-ui.mjs';
 import { localFileKind } from './dragdrop.mjs';
 import { installTodos } from './todos-ui.mjs';
 import { installWeather } from './weather-ui.mjs';
+import { homeAnswer } from './canon.mjs';
 import { installLookups, installResearch } from './research-ui.mjs';
 import { installSettings, present } from './settings-ui.mjs';
 import { installTranscripts } from './transcript-ui.mjs';
@@ -2317,6 +2318,7 @@ window.addEventListener('pagehide', () => {
 live = installConnections({
   secrets: () => memory?.secrets ?? null,
   todoGuidance: (shared) => todos?.guidance(shared) ?? '',
+  weatherGuidance: (shared) => weather?.guidance(shared) ?? '',
   debate: (text, options) => debateText(text, options),
   plan(text, options) {
     const plan = planNow(text);
@@ -3300,6 +3302,7 @@ weather = installWeather({
   review: live.review,
   changed: () => home?.render(),
   on: () => lookups.on('weather'),
+  home: () => homeAnswer(memory?.context('')?.assistantHome),
 });
 research = installResearch({
   lookupOn: (id) => lookups.on(id),

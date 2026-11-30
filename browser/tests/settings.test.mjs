@@ -245,6 +245,9 @@ test('the model is told the weather card is the place for the weather, and that 
   assert.match(settingsGuidance, /weather \(Weather\)/);
   assert.match(settingsGuidance, /headlines \(Headlines\)/);
   assert.match(settingsGuidance, /lookups \(Built-in lookups\)/);
-  assert.match(settingsGuidance, /the place is weather: .*none of it is given to you, so offer the place and do not state the weather/);
-  assert.match(settingsOpenLine('weather'), /never given to you/);
+  assert.match(
+    settingsGuidance,
+    /the place is weather: .*Unless a WEATHER block is in this message you have been given no forecast, so offer the place and do not state the weather/,
+  );
+  assert.match(settingsOpenLine('weather'), /a box to let the model see the forecast in Chat/);
 });
