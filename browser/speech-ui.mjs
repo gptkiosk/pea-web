@@ -85,7 +85,7 @@ export function installSpeech({ voices, speak, localKey, profile, review, notice
     $('provider-voice-status').textContent = !on
       ? 'Reading aloud uses your browser or device voice. No provider is contacted.'
       : !localKey()
-        ? `${name()} needs your PEA gateway. Connect it under Local model first; a provider voice cannot be used without it.`
+        ? `${name()} needs your PEA gateway. Connect it under Local model first, with its connection token; no local model has to be running. A provider voice cannot be used without it.`
         : !validSpeechKey(key)
           ? `Paste your ${name()} key to use this voice. It is kept in this tab only and is asked for again after a reload.`
           : !choice.voice

@@ -23,6 +23,18 @@ Storage note for anyone testing: a library or board unlocked by `0.1.0-dev.16` o
 
 Resume: branch from `main`, keep one bounded slice per pull request, stage named files, run the four checks above before every commit, and add a dated section here with exact source, tests and limits. Do not infer provider authority, private runtime state or deployment permission from this handoff; any operator-run preview is documented outside this repository.
 
+## Connecting with no local model answering — 2026-11-29
+
+Version `0.1.0-rc.4.dev.90`. Reported by the owner: “pea web voices are not listing after entering fish api key”, in PEA for Mac, where Voice providers asked for the gateway connection. Fish Audio's list and the gateways were checked and are not at fault.
+
+- Cause: the page recorded its gateway connection only when `/v1/models` answered with at least one model. With no model machine answering, both gateways check the token and then answer 502, so Connect failed and voices, search and the page reader had no connection to use.
+- Source, `browser/local-model.mjs`: a failed request carries `noModel` for a 502, as does an empty model list. New `connect(key)` returns `catalogue(key)`, or, on `noModel`, proves the token with `GET /v1/reminders` (needs the token, needs no model, answers `{available: true|false}` in both gateways) and returns an empty list. Anything else from that second request keeps the first failure, so a 502 from a proxy in front of a stopped server connects nothing; a 401 from either is the token refusal.
+- Source, `browser/live-ui.mjs`: the Connect button and the remembered-token restore use `connect`. Connect with an empty field reuses the tab's own token. The note and `#connection-status` have wording for a connection with no model. `browser/speech-ui.mjs` and `browser/index.html`: one sentence each.
+- No change to the gateways, the contract or the conformance suite.
+- Tests: `browser/tests/local-model.test.mjs` (one new: no model with a right token, an empty list, a model answering asks nothing more, a wrong token on either request, answers that are not this server's, busy and missing-gateway answers). `browser/tests/dom/speech.test.mjs` (one new, on its own stack whose model machine lists nothing: nothing is sent before connecting, a wrong token is refused, the right one connects with no model, Fish Audio voices are then listed, and a model added later is listed by pressing Connect again).
+- Known gaps: not tried in PEA for Mac or with a real Fish Audio key; whether the owner's tab had been given the token at all is not known. A remembered local model choice whose model is not answering still shows as the chosen model. The browser test's second stack was run on the Python gateway locally.
+- Next action: owner opens PEA for Mac, copies the connection token from its menu, connects under Local model with no local model running, and loads Fish Audio voices.
+
 ## Lock in every tab — 2026-11-27
 
 Version `0.1.0-rc.4.dev.89`. Asked for by the owner: “Add a control that locks the library in every tab”. It removes the second known gap of the section below.

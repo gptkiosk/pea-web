@@ -209,13 +209,15 @@ export function installConnections(hooks) {
     $('connection-status').textContent =
       (s.localKey || s.key) && !s.chat
         ? 'Connected · no Chat model chosen yet'
-        : s.localKey && s.key
+        : s.localModels.length && s.key
           ? 'Local + OpenRouter ready'
-          : s.localKey
+          : s.localModels.length
             ? 'Local model connected'
             : s.key
               ? 'OpenRouter connected'
-              : s.google
+              : s.localKey
+                ? 'PEA server connected · no local model answering'
+                : s.google
                 ? 'Google connected · no model'
                 : 'Choose a model';
     // The bar offers Set up only until a Chat model is chosen; after that the menu holds it.
@@ -537,7 +539,7 @@ export function installConnections(hooks) {
     if (!key || restoring || state().localKey) return;
     restoring = true;
     try {
-      const models = await local.catalogue(key);
+      const models = await local.connect(key);
       if (who !== p() || state().localKey || loadLocalToken() !== key) return;
       const s = state();
       s.localKey = key;
@@ -1714,10 +1716,12 @@ export function installConnections(hooks) {
     });
   $('local-connect').onclick = () =>
     run(async () => {
-      const key = $('local-token').value.trim();
+      // With the field empty, a tab that is already connected asks again with its own token, so a
+      // model started later can be listed without pasting the token a second time.
+      const key = $('local-token').value.trim() || state().localKey;
       $('local-token').value = '';
       const who = p(),
-        models = await local.catalogue(key);
+        models = await local.connect(key);
       if (who !== p()) return;
       const s = state();
       s.localKey = key;
@@ -1727,7 +1731,9 @@ export function installConnections(hooks) {
       const kept = keepLocal(key);
       hooks.localChanged?.();
       note(
-        'Local model list loaded. Choose Local models for Chat and/or Greenhouse. No inference or cloud request was made.' +
+        (models.length
+          ? 'Local model list loaded. Choose Local models for Chat and/or Greenhouse. No inference or cloud request was made.'
+          : 'Connected to this PEA server. No local model is answering, so there is none to choose. Voice providers, web search and the page reader can use this server now. To list a local model later, start it and press Connect again.') +
           (kept ? ' The connection token is remembered on this browser.' : ''),
       );
     });

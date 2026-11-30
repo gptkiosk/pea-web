@@ -52,6 +52,55 @@ test('local transport refuses foreign origins, routes, malformed tokens and 429 
   await assert.rejects(client.catalogue(key), /busy/);
   assert.equal(count, 1);
 });
+test('a token the server accepts connects with no models when its model machine is not answering', async () => {
+  const asked = [];
+  // answers: { path: [status, body] }
+  const server = (answers) =>
+    new LocalModel('https://pea.example', async (url, options) => {
+      asked.push([new URL(url).pathname, options.method, options.headers.Authorization]);
+      const [status, body] = answers[new URL(url).pathname];
+      return new Response(body, { status });
+    });
+  const down = '{"error":"Local model server unavailable or invalid model list. No cloud fallback."}';
+
+  // The model machine is down and the token is right: connected, nothing to choose.
+  assert.deepEqual(
+    await server({ '/v1/models': [502, down], '/v1/reminders': [200, '{"available": false}'] }).connect(key),
+    [],
+  );
+  assert.deepEqual(asked, [
+    ['/v1/models', 'GET', 'Bearer ' + key],
+    ['/v1/reminders', 'GET', 'Bearer ' + key],
+  ]);
+  // A list with nothing usable in it is treated the same way.
+  assert.deepEqual(
+    await server({ '/v1/models': [200, '{"data":[]}'], '/v1/reminders': [200, '{"available":true}'] }).connect(key),
+    [],
+  );
+  // With a model answering, nothing more is asked.
+  asked.length = 0;
+  const models = await server({ '/v1/models': [200, '{"data":[{"id":"synthetic-model"}]}'] }).connect(key);
+  assert.deepEqual(models.map((m) => m.id), ['local:synthetic-model']);
+  assert.equal(asked.length, 1);
+
+  // A wrong token is still refused, whichever answer says so.
+  await assert.rejects(server({ '/v1/models': [401, ''] }).connect(key), (e) => e.rejected === true);
+  await assert.rejects(
+    server({ '/v1/models': [502, down], '/v1/reminders': [401, ''] }).connect(key),
+    (e) => e.rejected === true && /token rejected/.test(e.message),
+  );
+  // A 502 from something that is not this server (a proxy in front of a stopped one) connects nothing.
+  for (const second of [[502, 'Bad Gateway'], [404, ''], [200, '<html>'], [200, '{"available":"yes"}'], [200, '{}']])
+    await assert.rejects(
+      server({ '/v1/models': [502, 'Bad Gateway'], '/v1/reminders': second }).connect(key),
+      (e) => !e.rejected && /Local model unavailable/.test(e.message),
+    );
+  // A busy server or one without the gateway is not mistaken for a server with no model.
+  asked.length = 0;
+  await assert.rejects(server({ '/v1/models': [429, ''] }).connect(key), /busy/);
+  await assert.rejects(server({ '/v1/models': [404, ''] }).connect(key), /gateway first/);
+  assert.equal(asked.length, 2);
+});
 class FakeSpeech {
   static instances = [];
   constructor() {

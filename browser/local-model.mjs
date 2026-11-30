@@ -57,6 +57,8 @@ export class LocalModel {
       );
       // Lets a caller tell "this token is wrong" from "the server is not answering".
       failure.rejected = r.status === 401;
+      // The server took the token but its model machine did not answer.
+      failure.noModel = r.status === 502;
       throw failure;
     }
     return r;
@@ -225,7 +227,11 @@ export class LocalModel {
           .filter((id) => typeof id === 'string' && /^[A-Za-z0-9._:/@+\-]{1,100}$/.test(id)),
       ),
     ].slice(0, 100);
-    if (!ids.length) throw new ServiceError('Load a local model on your machine first.');
+    if (!ids.length) {
+      const failure = new ServiceError('Load a local model on your machine first.');
+      failure.noModel = true;
+      throw failure;
+    }
     return ids.map((id) => ({
       id: 'local:' + id,
       wireID: id,
@@ -235,6 +241,26 @@ export class LocalModel {
       completion: 0,
       request: 0,
     }));
+  }
+  // Connects with this server's token and returns its models. A server whose model machine is not
+  // answering still reads pages, searches and speaks, so a token it accepts connects with no models.
+  // The token is proved on a route that needs no model first; an answer from anything else, such
+  // as a proxy in front of a stopped server, does not count.
+  async connect(key) {
+    try {
+      return await this.catalogue(key);
+    } catch (error) {
+      if (!(error instanceof ServiceError) || !error.noModel) throw error;
+      let answer = null;
+      try {
+        const r = await this.request('/v1/reminders', key, { signal: AbortSignal.timeout(8000) });
+        answer = JSON.parse((await r.text()).slice(0, 200));
+      } catch (second) {
+        throw second instanceof ServiceError && second.rejected ? second : error;
+      }
+      if (typeof answer?.available !== 'boolean') throw error;
+      return [];
+    }
   }
   async stream(key, body, onText, signal) {
     const { provider, ...localBody } = body;
