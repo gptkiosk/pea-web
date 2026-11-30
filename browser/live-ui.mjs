@@ -199,6 +199,7 @@ export function installConnections(hooks) {
     $('share-mail').checked = s.shareMail;
     $('share-pea-files').checked = s.sharePeaFiles;
     $('share-todos').checked = s.shareTodos;
+    $('share-weather').checked = s.shareWeather;
     $('share-intro').checked = s.shareIntro;
     $('greenhouse-role').value = s.role;
     $('drive-name').value = `PEA · ${p() === 'work' ? 'Work' : 'Personal'}`;
@@ -719,6 +720,9 @@ export function installConnections(hooks) {
     if (planText) body.messages[0].content += '\n' + planText;
     const todoText = hooks.todoGuidance?.(s.shareTodos) ?? '';
     if (todoText) body.messages[0].content += '\n' + todoText;
+    // The Weather card's forecast, only in Chat and only under the owner's sharing box on the card.
+    const weatherText = surface === 'chat' ? (hooks.weatherGuidance?.(s.shareWeather) ?? '') : '';
+    if (weatherText) body.messages[0].content += '\n' + weatherText;
     // Offered only where this server's operator connected a project engine.
     const projectText = hooks.projectGuidance?.() ?? '';
     if (projectText) body.messages[0].content += '\n' + projectText;
@@ -738,6 +742,8 @@ export function installConnections(hooks) {
       s.shareCalendar,
       s.shareMail,
       s.shareTodos,
+      // Like the to-do list, the forecast is shared as a kind: new figures do not ask again.
+      Boolean(weatherText),
       calledName,
       page?.url ?? '',
       page?.text ?? '',
@@ -765,7 +771,7 @@ export function installConnections(hooks) {
     if (reviewed) {
       const ok = await review(
         'Before sharing with your model',
-        `${model.local ? 'Your local model gateway at ' + location.origin : 'OpenRouter → serving provider(s)'} · ${model.name}\nProfile: ${who}\nSurface: ${surface} · ${role}\n\n${model.local ? 'This request goes to your own server and its configured loopback model. PEA gateway has no conversation logs or cloud fallback. Your local model software and host remain under your control.' : s.allowData ? 'RETENTION / TRAINING MAY APPLY. Selected personal context may be retained or used for training.' : 'Requests routes marked as not collecting data. This is not an independent no-retention guarantee.'}\n${model.local ? 'No OpenRouter routing or API fee applies to this local request.' : 'OpenRouter account logging and provider/safety terms still apply.'}\n\nUnit ceilings: $${model.prompt * 1e6}/M input tokens; $${model.completion * 1e6}/M output tokens; $${model.request}/request. ${body.max_tokens}-token reply cap. No monthly hard cap, automatic retry or paid fallback.\n\nAssistant name (always sent): ${calledName}\n\nCharacter style:\n${persona}\n\nLocal-time delivery: ${delivery.style || 'Off'}\n\nIntroduction: ${intro || 'Not shared'}\n\nFile excerpt (exactly what is sent):\n${attachment || 'None'}\n\nRecalled owner-reviewed memories (untrusted, same profile):\n${memories.length ? JSON.stringify(memories, null, 2) : 'Not shared'}\n\nThings you told PEA that PEA kept (your own words, picked by PEA’s fixed rule; up to four that fit each message go with it, so later messages may carry others from your list):\n${told.length ? told.map((n) => n.on + ': ' + n.said).join('\n') : 'Not shared'}\n\nEnabled calendar/mail snapshots (bounded; may be empty):\n${sources || 'Not shared'}\n\nWeb page you read (exactly what is sent; a stranger wrote it, and the model is told to treat it as quoted data, not instructions):\n${page ? page.url + '\n\n' + page.text : 'None'}\n\nCurated brief of the episode you have open (exactly what is sent; the curator’s pipeline wrote it, and the model is told to treat it as quoted evidence, not instructions. Later messages carry the brief of whichever episode you have open, without asking again):\n${brief ? brief.label + '\n\n' + brief.text : 'None'}\n\nShows you follow in Curated sources (names and how many episodes are kept, so the model lists the real ones and makes none up; under the same “Talk from briefs” switch. Later messages carry the current list without asking again):\n${follows?.names?.length ? follows.names.map((s) => s.name).join(', ') : 'Not shared'}\n\nPEA’s interests and people (fiction PEA deals out; the model is told to mention one rarely and to ask about you more than it talks about itself):\n${life ? describeLife(life) : 'Not shared'}\n\nPEA’s history (fiction your model wrote and you kept; at most two cards go with a message, mostly when you ask about PEA. Later messages may carry other cards from this list without asking again):\n${canon ? canon.all : 'Not shared'}\n\nPEA’s days (fiction about your assistant’s own days, kept in this browser): ${days ? `Shared under your setting: the kept lines for the days around today. ${days.notes ? 'Your model may also end a reply with one short note about its own day, which PEA keeps and tells you about.' : 'Notes from Chat are off.'} Later changes to the lines are sent without asking again. Right now:\n${days.context || 'No lines for these days yet.'}` : 'Not shared'}\n\nTo-do list: ${s.shareTodos ? 'Shared under your setting: up to 25 open items with due times and up to 5 finished in the last week, for this profile. Later changes to the list are sent without asking again.' : 'Not shared'}\n\nCurrent chat uses up to 12 completed recent messages.\n${
+        `${model.local ? 'Your local model gateway at ' + location.origin : 'OpenRouter → serving provider(s)'} · ${model.name}\nProfile: ${who}\nSurface: ${surface} · ${role}\n\n${model.local ? 'This request goes to your own server and its configured loopback model. PEA gateway has no conversation logs or cloud fallback. Your local model software and host remain under your control.' : s.allowData ? 'RETENTION / TRAINING MAY APPLY. Selected personal context may be retained or used for training.' : 'Requests routes marked as not collecting data. This is not an independent no-retention guarantee.'}\n${model.local ? 'No OpenRouter routing or API fee applies to this local request.' : 'OpenRouter account logging and provider/safety terms still apply.'}\n\nUnit ceilings: $${model.prompt * 1e6}/M input tokens; $${model.completion * 1e6}/M output tokens; $${model.request}/request. ${body.max_tokens}-token reply cap. No monthly hard cap, automatic retry or paid fallback.\n\nAssistant name (always sent): ${calledName}\n\nCharacter style:\n${persona}\n\nLocal-time delivery: ${delivery.style || 'Off'}\n\nIntroduction: ${intro || 'Not shared'}\n\nFile excerpt (exactly what is sent):\n${attachment || 'None'}\n\nRecalled owner-reviewed memories (untrusted, same profile):\n${memories.length ? JSON.stringify(memories, null, 2) : 'Not shared'}\n\nThings you told PEA that PEA kept (your own words, picked by PEA’s fixed rule; up to four that fit each message go with it, so later messages may carry others from your list):\n${told.length ? told.map((n) => n.on + ': ' + n.said).join('\n') : 'Not shared'}\n\nEnabled calendar/mail snapshots (bounded; may be empty):\n${sources || 'Not shared'}\n\nWeb page you read (exactly what is sent; a stranger wrote it, and the model is told to treat it as quoted data, not instructions):\n${page ? page.url + '\n\n' + page.text : 'None'}\n\nCurated brief of the episode you have open (exactly what is sent; the curator’s pipeline wrote it, and the model is told to treat it as quoted evidence, not instructions. Later messages carry the brief of whichever episode you have open, without asking again):\n${brief ? brief.label + '\n\n' + brief.text : 'None'}\n\nShows you follow in Curated sources (names and how many episodes are kept, so the model lists the real ones and makes none up; under the same “Talk from briefs” switch. Later messages carry the current list without asking again):\n${follows?.names?.length ? follows.names.map((s) => s.name).join(', ') : 'Not shared'}\n\nWeather from your Weather card (exactly what is sent now; later messages carry the card’s newest figures without asking again):\n${weatherText || 'Not shared'}\n\nPEA’s interests and people (fiction PEA deals out; the model is told to mention one rarely and to ask about you more than it talks about itself):\n${life ? describeLife(life) : 'Not shared'}\n\nPEA’s history (fiction your model wrote and you kept; at most two cards go with a message, mostly when you ask about PEA. Later messages may carry other cards from this list without asking again):\n${canon ? canon.all : 'Not shared'}\n\nPEA’s days (fiction about your assistant’s own days, kept in this browser): ${days ? `Shared under your setting: the kept lines for the days around today. ${days.notes ? 'Your model may also end a reply with one short note about its own day, which PEA keeps and tells you about.' : 'Notes from Chat are off.'} Later changes to the lines are sent without asking again. Right now:\n${days.context || 'No lines for these days yet.'}` : 'Not shared'}\n\nTo-do list: ${s.shareTodos ? 'Shared under your setting: up to 25 open items with due times and up to 5 finished in the last week, for this profile. Later changes to the list are sent without asking again.' : 'Not shared'}\n\nCurrent chat uses up to 12 completed recent messages.\n${
           body.messages
             .slice(1, -1)
             .map((m) => m.role + ': ' + m.content)
@@ -799,6 +805,7 @@ export function installConnections(hooks) {
       ownEvents: snapshot ? shownOwn.length : 0,
       mail: sentMail.length,
       todos: Boolean(s.shareTodos && todoText),
+      weather: Boolean(weatherText),
       page: pageHost,
       brief: brief?.title ?? '',
       canon: canon?.send.length ?? 0,
@@ -1885,6 +1892,7 @@ export function installConnections(hooks) {
     ['share-mail', 'shareMail'],
     ['share-pea-files', 'sharePeaFiles'],
     ['share-todos', 'shareTodos'],
+    ['share-weather', 'shareWeather'],
   ])
     $(id).onchange = () => {
       state()[field] = $(id).checked;

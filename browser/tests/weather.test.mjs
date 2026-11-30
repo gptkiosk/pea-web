@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import {
   describeWeather,
   forecastURL,
+  isHomePlace,
   placeLabel,
   placeQuery,
   placesURL,
@@ -12,6 +13,8 @@ import {
   validPlace,
   validSavedWeather,
   weatherConsent,
+  weatherGuidance,
+  weatherShareAge,
   weatherSource,
 } from '../weather.mjs';
 
@@ -154,7 +157,7 @@ test('only a place and a unit are ever saved, and the review says what is shared
     /network address/,
     /about a kilometre/,
     /90 days/,
-    /not given to your model/,
+    /given to your model only if you tick the box for that on the card, which is off until you do/,
     /non-commercial/,
     /plain form/,
   ])
@@ -173,4 +176,50 @@ test('only a place and a unit are ever saved, and the review says what is shared
       html.includes(policy.split('; frame-ancestors')[0]),
   );
   assert(html.includes(weatherSource.credit), 'the credit link is on the page');
+});
+
+test('a shared forecast tells the model the card’s figures, and whether the town is PEA’s home', () => {
+  const now = Date.parse('2026-11-15T12:00:00Z'),
+    forecast = readForecast(answer(), 'celsius'),
+    base = { place, unit: 'celsius', forecast, fetchedAt: now - 10 * 60000, now };
+  const away = weatherGuidance({ ...base, home: 'Elsewhere City' });
+  assert.match(away, /^WEATHER \(the owner chose to share the Weather card on Today with you; figures from Open-Meteo, read 10 minutes ago\) for Fixtureville, Test Region, Synthetica:\n/);
+  assert.match(away, /Now: 12°C, Overcast, wind 14 km\/h\n/);
+  assert.match(away, /Today \(2026-11-15\): Overcast, high 12°C, low 7°C, 20% chance of rain\n/);
+  assert.match(away, /Tomorrow \(2026-11-16\): Light rain, high 11°C, low 5°C, 85% chance of rain\n/);
+  // A day with no rain figure says nothing about rain.
+  assert.match(away, /The day after \(2026-11-17\): Clear, high 9°C, low -1°C\n/);
+  assert.match(away, /It is not where you are/);
+  assert.doesNotMatch(away, /your home/);
+  assert.match(away, /State only these figures: no others, no warnings or alerts, and no news or events/);
+  assert.match(away, /You are an AI and this is a forecast you were given/);
+  // Nothing but the place's name and the card's figures is in it: no position.
+  assert.doesNotMatch(away, /51\.5|-0\.13/);
+
+  const there = weatherGuidance({ ...base, home: 'Fixtureville, by the old harbour' });
+  assert.match(there, /This is the town the owner chose as your home\. When the weather comes up or the owner asks, speak of it as the weather where you are/);
+  assert.match(there, /do not recite it unasked/);
+  assert.doesNotMatch(there, /It is not where you are/);
+  assert.match(weatherGuidance({ ...base, unit: 'fahrenheit' }), /Now: 12°F, Overcast, wind 14 mph/);
+  assert.match(weatherGuidance({ ...base, fetchedAt: now }), /read just now/);
+  assert.match(weatherGuidance({ ...base, fetchedAt: now - 150 * 60000 }), /read about 3 hours ago/);
+
+  // Nothing is told from a stale card, a card with no forecast, or a malformed place or unit.
+  for (const bad of [
+    { ...base, fetchedAt: now - weatherShareAge - 1 },
+    { ...base, fetchedAt: 0 },
+    { ...base, fetchedAt: now + 5 * 60000 },
+    { ...base, forecast: null },
+    { ...base, unit: 'kelvin' },
+    { ...base, place: { ...place, latitude: 99 } },
+  ])
+    assert.equal(weatherGuidance(bad), '');
+
+  // The home is matched on the town's name as whole words in the owner's own answer.
+  const town = { ...place, name: 'Santa Barbara' };
+  for (const said of ['Santa Barbara', 'santa barbara, California', 'Call it Santa-Barbara, on the coast'])
+    assert.equal(isHomePlace(town, said), true, said);
+  for (const said of ['', 'Santa Barbarossa', 'Santa Monica', 'Barbara', null, 'x'.repeat(700) + ' Santa Barbara'])
+    assert.equal(isHomePlace(town, said), false, String(said).slice(0, 30));
+  assert.equal(isHomePlace({ ...place, name: 'A' }, 'A town'), false);
 });

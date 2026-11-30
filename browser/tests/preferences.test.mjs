@@ -21,6 +21,7 @@ test('only the fixed list of choices is ever kept', () => {
         role: 'coding',
         shareIntro: true,
         shareTodos: true,
+        shareWeather: true,
         sharePeaFiles: false,
         githubRepo: 'owner/repository',
         // None of these may survive.
@@ -52,6 +53,7 @@ test('only the fixed list of choices is ever kept', () => {
     shareCalendar: false,
     shareMail: false,
     shareTodos: true,
+    shareWeather: true,
     sharePeaFiles: false,
     githubRepo: 'owner/repository',
   });

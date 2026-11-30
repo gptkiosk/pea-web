@@ -23,6 +23,19 @@ Storage note for anyone testing: a library or board unlocked by `0.1.0-dev.16` o
 
 Resume: branch from `main`, keep one bounded slice per pull request, stage named files, run the four checks above before every commit, and add a dated section here with exact source, tests and limits. Do not infer provider authority, private runtime state or deployment permission from this handoff; any operator-run preview is documented outside this repository.
 
+## The forecast in Chat, for PEA's home town — 2026-11-29
+
+Version `0.1.0-rc.4.dev.92`. Asked for by the owner (“like iOS app she can tell me things about her hometown of Santa Barbara (like she is there)”, then “Yes, build it”). It closes the gap named in the section below.
+
+- Source, `browser/weather.mjs`: `weatherGuidance({ place, unit, forecast, fetchedAt, home, now })` is the whole of what a model is told: the place's label, the card's figures, how long ago they were read, and one of two closing rules. `isHomePlace(place, home)` is true when the town's name appears as whole words in the owner's `assistantHome` interview answer. Nothing is returned for a forecast older than `weatherShareAge` (three hours), a missing forecast, or a malformed place or unit. `weatherConsent` no longer says the weather is never given to a model.
+- Source, `browser/weather-ui.mjs`: `guidance(shared)`, empty unless the box is ticked, the weather lookup is on, a place is saved and a forecast is held. New `home` option. `browser/app.mjs` passes the profile's home answer and hands `weatherGuidance` to the connections code.
+- Source, `browser/live-ui.mjs`: `#share-weather` is a per-profile sharing switch like `#share-todos` (`shareWeather` in `browser/preferences.mjs`, off by default, remembered on the browser and carried in the settings backup with the other switches). In Chat only, the text is added to the system message; whether any is present is part of the approval fingerprint, so the first message carrying it is reviewed and the review prints it in full. `browser/activity.mjs`: a step, “Included the forecast from your Weather card”.
+- `browser/index.html`: the box and its note on the card. `browser/settings.mjs`: the Weather place and the guidance say the forecast is given only in a WEATHER block.
+- No change to the gateways or the contract. Open-Meteo is asked nothing new.
+- Tests: `browser/tests/weather.test.mjs` (one new: the exact text for both closings and both units, no position in it, stale or malformed input gives nothing, home matching). `browser/tests/dom/home.test.mjs` (one new: no forecast in the system message with the box off; ticking it brings a review that prints the text and sends nothing until approved; the text then reaches the model and the step is listed; no second review; naming the town as PEA's home changes the closing; Work does not inherit the tick; unticking stops it). `browser/tests/preferences.test.mjs`, `browser/tests/settings.test.mjs` adjusted.
+- Known gaps: what a real model says with it was not tried. The card holds one town for the whole browser, so the owner's own town and PEA's cannot both be shown. Local news for PEA's town is not part of this. The home match is by name only, so two towns of the same name are not told apart. How the iPhone app words or sources this was not compared.
+- Next action: owner sets the Weather card to Santa Barbara, ticks the box, and asks PEA what it is like there.
+
 ## The settings guide knows the cards on Today — 2026-11-29
 
 Version `0.1.0-rc.4.dev.91`. Asked for by the owner: “Settings should be looped in so PEA can tell me where to set this up so like iOS app she can tell me things about her hometown of Santa Barbara (like she is there)”, with a chat in which PEA sent a weather question to Web search.

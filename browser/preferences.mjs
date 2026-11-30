@@ -7,7 +7,7 @@ import { containsCredential, validRepo } from './connections.mjs';
 const storageKey = 'pea-connections-v1';
 export const choiceProfiles = ['personal', 'work', 'blended'];
 const models = ['chat', 'collaboration', 'coding'],
-  switches = ['shareIntro', 'shareCalendar', 'shareMail', 'shareTodos', 'sharePeaFiles'],
+  switches = ['shareIntro', 'shareCalendar', 'shareMail', 'shareTodos', 'shareWeather', 'sharePeaFiles'],
   roles = ['collaboration', 'coding', 'image'];
 const modelID = (value) =>
   typeof value === 'string' && /^[A-Za-z0-9._:/@+-]{1,200}$/.test(value) && !containsCredential(value)
@@ -27,6 +27,7 @@ export const defaultChoices = () => ({
   shareCalendar: false,
   shareMail: false,
   shareTodos: false,
+  shareWeather: false,
   sharePeaFiles: true,
   githubRepo: '',
 });

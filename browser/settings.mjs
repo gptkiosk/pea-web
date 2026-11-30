@@ -250,7 +250,7 @@ export const settingsPlaces = {
       'hometown weather',
     ],
     holds:
-      'the forecast card on Today: a field for one town or city, a Find place button, the units, Refresh and Turn weather off. The forecast is shown to the owner only and is never given to you',
+      'the forecast card on Today: a field for one town or city, a Find place button, the units, Refresh, Turn weather off, and a box to let the model see the forecast in Chat. Unless that box is ticked the forecast is shown to the owner only and is not given to you',
   },
   headlines: {
     title: 'Headlines',
@@ -345,7 +345,7 @@ export function placeInAddress(hash) {
 }
 
 export const settingsGuidance =
-  'When the owner asks where a setting is or how to set something up in PEA, or something failed because a setting is missing, you may offer one fenced pea-nav JSON block with exactly {"op":"settings","place":"web-search"}. The first line of the block must be three backticks followed by pea-nav, never json. Choose the most exact place: for Google, Gmail or Calendar it is google, not connections. For the weather, the forecast, or the town or city it is for, the place is weather: that card on Today shows the forecast to the owner and none of it is given to you, so offer the place and do not state the weather. It only offers a button the owner can press to open that panel; it changes no setting, grants nothing and does not open by itself, so never say you opened it. Places: ' +
+  'When the owner asks where a setting is or how to set something up in PEA, or something failed because a setting is missing, you may offer one fenced pea-nav JSON block with exactly {"op":"settings","place":"web-search"}. The first line of the block must be three backticks followed by pea-nav, never json. Choose the most exact place: for Google, Gmail or Calendar it is google, not connections. For the weather, the forecast, or the town or city it is for, the place is weather: that card on Today holds the town and the box that lets you see its forecast in Chat. Unless a WEATHER block is in this message you have been given no forecast, so offer the place and do not state the weather. It only offers a button the owner can press to open that panel; it changes no setting, grants nothing and does not open by itself, so never say you opened it. Places: ' +
   Object.entries(settingsPlaces)
     .map(([id, place]) => `${id} (${place.title})`)
     .join(', ') +

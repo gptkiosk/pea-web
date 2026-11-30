@@ -62,6 +62,7 @@ export function contextSteps(sent = {}) {
   if (events) add('calendar', `Included ${some(events, 'calendar event', 'calendar events')}`);
   if (count(sent.mail)) add('mail', `Included ${some(sent.mail, 'item', 'items')} from your mail snapshot`);
   if (sent.todos) add('list', 'Included your to-do list');
+  if (sent.weather) add('list', 'Included the forecast from your Weather card');
   const page = line(sent.page, 80);
   if (page) add('globe', `Included the page you read at ${page}`);
   const brief = line(sent.brief, 80);

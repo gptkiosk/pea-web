@@ -1,7 +1,8 @@
 // The weather card on Today. It is off, and contacts nothing, until the owner agrees in a review and
 // chooses a place. After that the owner's browser asks Open-Meteo for the forecast when PEA opens,
 // when the owner presses Refresh, and when the owner returns to a tab whose forecast is over half
-// an hour old. Nothing runs while the page is closed and nothing here reaches a model.
+// an hour old. Nothing runs while the page is closed. Nothing here reaches a model unless the owner
+// ticks the card's sharing box, and then only what `guidance` returns.
 import {
   describeWeather,
   forecastURL,
@@ -12,6 +13,7 @@ import {
   readPlaces,
   validSavedWeather,
   weatherConsent,
+  weatherGuidance,
 } from './weather.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -49,7 +51,8 @@ async function ask(url, max = 100000) {
 
 const switchedOff = 'Weather is switched off. Turn it on under Knowledge sources on Today, in Built-in lookups.';
 // `on` says whether the owner has the weather lookup switched on under Knowledge sources.
-export function installWeather({ notice, review, changed = () => {}, on = () => true }) {
+// `home` gives the owner's answer to which city PEA calls home, for the profile in use.
+export function installWeather({ notice, review, changed = () => {}, on = () => true, home = () => '' }) {
   let saved = null,
     agreed = false,
     forecast = null,
@@ -201,6 +204,11 @@ export function installWeather({ notice, review, changed = () => {}, on = () => 
   return {
     render,
     refresh,
+    // What a model is told when the owner shares the card with it, or '' when there is nothing to tell.
+    guidance: (shared) =>
+      shared && on() && saved && forecast
+        ? weatherGuidance({ place: saved.place, unit: saved.unit, forecast, fetchedAt, home: home() })
+        : '',
     // What the card is showing now, for the summary on Today, or null while it is off or loading.
     summary: () =>
       saved && forecast
