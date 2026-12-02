@@ -442,8 +442,27 @@ export function installMemory(hooks) {
       return false;
     }
   }
-  async function clearSurface(surface) {
+  // keep false: the conversation goes nowhere. What the library already holds of it, with the
+  // memories and notes taken from it, is removed, as Forget does for a saved conversation.
+  async function clearSurface(surface, keep = true) {
     ensure();
+    if (!keep) {
+      const who = profile(),
+        key = who + ':' + surface,
+        id = active.get(key);
+      if (id) library = forgetThread(library, who, id);
+      unsaved.delete(key);
+      active.delete(key);
+      mark(key, null);
+      hooks.replace(surface, []);
+      for (const waiting of [...unsaved]) {
+        const [owner, other] = waiting.split(':');
+        record(other, owner);
+      }
+      invalidate();
+      await persist();
+      return;
+    }
     if (!record(surface))
       throw new ServiceError(
         'The current thread could not be archived. Keep it open and resolve the library warning first.',
@@ -463,15 +482,19 @@ export function installMemory(hooks) {
     await settle();
     ensure();
     const who = profile();
-    if (
-      !(await hooks.review(
-        'Start a fresh conversation',
-        `The current ${surface} conversation stays in your local library if eligible. Saving is ${vault?.key ? 'on' : 'off; the library lasts only in this tab'}. A new thread sends no earlier messages. Continue?`,
-      ))
-    )
-      return;
+    const place = surface === 'chat' ? 'Chat' : 'Greenhouse',
+      said = hooks.history(surface, who).length > 0,
+      saving = vault?.key ? 'Saving is on.' : 'Saving is off, so the library lasts only in this tab.';
+    const answer = await hooks.review(
+      'Start a fresh conversation',
+      said
+        ? `This clears the ${place} window. A new conversation sends no earlier messages.\n\nKeep it and clear: this conversation stays in Past chats & memory. ${saving}\n\nClear without keeping: this conversation, and what was remembered or noted from it, is removed from Past chats & memory. If you continued it from Past chats, that saved conversation is removed too. Nothing a provider has already received is undone.`
+        : `The ${place} window is already empty. A new conversation sends no earlier messages. Continue?`,
+      said ? { prose: true, approve: 'Keep it and clear', other: 'Clear without keeping' } : {},
+    );
+    if (!answer) return;
     if (who !== profile()) throw new ServiceError('Profile changed. Review again.');
-    await clearSurface(surface);
+    await clearSurface(surface, answer !== 'other');
   }
   async function restore(thread, ask = true) {
     await settle();

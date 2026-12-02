@@ -23,6 +23,18 @@ Storage note for anyone testing: a library or board unlocked by `0.1.0-dev.16` o
 
 Resume: branch from `main`, keep one bounded slice per pull request, stage named files, run the four checks above before every commit, and add a dated section here with exact source, tests and limits. Do not infer provider authority, private runtime state or deployment permission from this handoff; any operator-run preview is documented outside this repository.
 
+## Clearing a conversation with or without keeping it — 2026-12-02
+
+Version `0.1.0-rc.4.dev.93`. Asked for by the owner: “would like to clear chat window with or without a background save.”
+
+- Before: New chat always recorded the conversation in the library, and a conversation is recorded there after every reply, so there was no way to clear the window and leave nothing behind short of Forget on the saved conversation afterwards.
+- Source, `browser/memory-ui.mjs`: `fresh(surface)` asks one review with two actions when the window holds messages. `clearSurface(surface, keep)`: `keep` true is the earlier path (record, wait for the save, clear). `keep` false removes the active thread with `forgetThread` (its memories and notes go with it), clears the window, gives any thread the library refused earlier another chance, and saves.
+- Source, `browser/live-ui.mjs`: `review` takes `approve` (other words for the approving button) and `other` (a second button, `#review-other`, resolving to `'other'`). Both are put back when the review ends. No other caller passes them.
+- No change to the saved library's shape, the gateways or the contract.
+- Tests: `browser/tests/dom/life-notes.test.mjs` (one new: an empty window offers no second action; the review names both outcomes and cancelling changes nothing; without keeping, the window, the conversation and its note go and no model is asked; keeping leaves it in Past chats; a conversation continued from Past chats and cleared without keeping is removed; the next conversation carries none of it; a reload agrees).
+- Known gaps: the dialog's look was not checked in a browser. Not tried with a passphrase library, though the save path is the same as Forget. There is no undo. Not tried in the owner's browsers, on a phone or in the Mac app.
+- Next action: owner tries New chat with both choices.
+
 ## The forecast in Chat, for PEA's home town — 2026-11-29
 
 Version `0.1.0-rc.4.dev.92`. Asked for by the owner (“like iOS app she can tell me things about her hometown of Santa Barbara (like she is there)”, then “Yes, build it”). It closes the gap named in the section below.

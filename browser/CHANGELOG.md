@@ -2,6 +2,12 @@
 
 Notable user-facing changes. Versions follow semantic versioning; dated entries use Added, Changed and Fixed sections. Development builds are not published releases. The native iOS product has its own release process.
 
+## [0.1.0-rc.4.dev.93] - 2026-12-02
+
+### Added
+
+- **New chat can clear the window without keeping the conversation.** New chat (and Fresh Chat or Fresh Greenhouse under Past chats & memory) now asks which you want. **Keep it and clear** does what New chat always did: the conversation stays in Past chats & memory. **Clear without keeping** removes the conversation from Past chats & memory, with anything remembered or noted from it. If you had continued it from Past chats, that saved conversation is removed too. Nothing a provider has already received is undone. With an empty window there is nothing to choose, so only the one question is asked.
+
 ## [0.1.0-rc.4.dev.92] - 2026-11-29
 
 ### Added
