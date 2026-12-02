@@ -260,8 +260,21 @@ export function installConnections(hooks) {
   }
   // prose: the text is an explanation to read, not exact content to check character by character,
   // so it is set in the reading typeface.
-  async function review(title, text, { publicRepo = false, prose = false } = {}) {
+  // approve: other words for the approving button. other: a second action beside it; choosing it
+  // resolves to 'other' instead of true.
+  async function review(title, text, { publicRepo = false, prose = false, approve = '', other = '' } = {}) {
     if ($('review').open) return false;
+    const approveWords = $('review-approve').textContent;
+    if (approve) $('review-approve').textContent = approve;
+    let second = null;
+    if (other) {
+      second = document.createElement('button');
+      second.type = 'button';
+      second.id = 'review-other';
+      second.className = 'text-button';
+      second.textContent = other;
+      $('review-approve').after(second);
+    }
     $('review-title').textContent = title;
     $('review-body').textContent = text;
     $('review-body').classList.toggle('prose', prose);
@@ -281,6 +294,8 @@ export function installConnections(hooks) {
     return new Promise((resolve) => {
       const finish = (value) => {
         $('review-body').textContent = '';
+        $('review-approve').textContent = approveWords;
+        second?.remove();
         $('review').close();
         $('review').onclose = null;
         resolve(value);
@@ -289,6 +304,7 @@ export function installConnections(hooks) {
         if (acknowledge && !acknowledge.checked) return;
         finish(true);
       };
+      if (second) second.onclick = () => finish('other');
       $('review-cancel').onclick = () => finish(false);
       // Closing a dialog reports it a moment later. If the next review has already opened by then,
       // that late report belongs to the previous one and must not cancel this one.

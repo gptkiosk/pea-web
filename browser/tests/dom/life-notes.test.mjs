@@ -150,3 +150,96 @@ test(
     await page.close();
   },
 );
+
+test(
+  'New chat clears the window either keeping the conversation or leaving nothing of it behind',
+  { skip, timeout: 120000 },
+  async () => {
+    const page = await openConnectedPage(stack);
+    const threads = () => page.evaluate(`document.getElementById('library-threads').textContent`);
+    const newChat = async () => {
+      await page.evaluate(`document.getElementById('library-new-chat').click()`);
+      await page.waitFor(`document.getElementById('review').open`, 'the new chat review');
+    };
+    const empty = () => page.waitFor(`!document.querySelector('#messages .utterance')`, 'an empty chat');
+    const buttons = () =>
+      page.evaluate(
+        `JSON.stringify([...document.querySelectorAll('#review .dialog-body button')].map((b) => b.textContent))`,
+      );
+
+    // An empty window has nothing to throw away, so only the one question is asked.
+    await newChat();
+    assert.match(await page.text('#review-body'), /already empty/);
+    assert.equal(await buttons(), JSON.stringify(['Approve this action', 'Cancel']));
+    await page.click('#review-cancel');
+
+    // A conversation with a note taken from it.
+    await page.evaluate(`document.getElementById('notes-keep').click()`);
+    await approve(page, 'the notes review');
+    await page.waitFor(`document.getElementById('notes-keep').checked`, 'the switch to be on');
+    await askModel(stack, page, 'My synthetic cousin Bo moved to Lisbon in May. THROWAWAY QUESTION one?');
+    await page.waitFor(`document.querySelectorAll('#notes-list article').length === 1`, 'the note');
+    assert.match(await threads(), /THROWAWAY QUESTION/);
+
+    // The review names both outcomes; cancelling changes nothing.
+    await newChat();
+    const words = await page.text('#review-body');
+    assert.match(words, /Keep it and clear: this conversation stays in Past chats & memory\. Saving is on\./);
+    assert.match(words, /Clear without keeping: this conversation, and what was remembered or noted from it, is removed/);
+    assert.match(words, /Nothing a provider has already received is undone/);
+    assert.equal(await buttons(), JSON.stringify(['Keep it and clear', 'Clear without keeping', 'Cancel']));
+    await page.click('#review-cancel');
+    assert.equal(await page.evaluate(`document.querySelectorAll('#messages .utterance').length > 0`), true);
+    assert.match(await threads(), /THROWAWAY QUESTION/);
+    assert.equal(await page.evaluate(`document.getElementById('review-other')`), null, 'the second button goes');
+    assert.equal(await page.text('#review-approve'), 'Approve this action');
+
+    // Without keeping: the window, the conversation and its note all go, and nothing is asked of a model.
+    const asked = stack.model.requests.length;
+    await newChat();
+    await page.click('#review-other');
+    await empty();
+    await page.waitFor(`!document.querySelector('#notes-list article')`, 'the note to go with it');
+    assert.doesNotMatch(await threads(), /THROWAWAY QUESTION/);
+    assert.equal(stack.model.requests.length, asked);
+
+    // Keeping: the window clears and the conversation is in Past chats.
+    await askModel(stack, page, 'KEPT QUESTION two, about synthetic peas?');
+    await newChat();
+    assert.equal(await buttons(), JSON.stringify(['Keep it and clear', 'Clear without keeping', 'Cancel']));
+    await page.click('#review-approve');
+    await empty();
+    assert.match(await threads(), /KEPT QUESTION/);
+
+    // A kept conversation continued from Past chats and then cleared without keeping is removed.
+    await page.evaluate(
+      `[...document.querySelectorAll('#library-threads .memory-card')].find((c) => c.textContent.includes('KEPT QUESTION')).querySelector('button').click()`,
+    );
+    await approve(page, 'the continue review');
+    await page.waitFor(`document.querySelector('#messages .utterance')`, 'the conversation back');
+    await newChat();
+    await page.click('#review-other');
+    await empty();
+    assert.doesNotMatch(await threads(), /KEPT QUESTION/);
+
+    // The next conversation starts clean.
+    await askModel(stack, page, 'A third synthetic question?');
+    const sent = JSON.stringify(stack.model.requests.at(-1).messages);
+    assert.ok(!sent.includes('THROWAWAY QUESTION') && !sent.includes('KEPT QUESTION') && !sent.includes('cousin Bo'));
+
+    // What this browser saved agrees after a reload: only the third conversation is there.
+    await page.waitFor(`!document.getElementById('profile').disabled`, 'the reply to finish');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await page.goto(stack.gateway.origin + '/');
+    await page.waitFor(
+      `document.getElementById('library-threads').textContent.includes('third synthetic question')`,
+      'the saved library after a reload',
+      20000,
+    );
+    assert.doesNotMatch(await threads(), /THROWAWAY QUESTION|KEPT QUESTION/);
+    assert.deepEqual(await notes(page), []);
+    assert.deepEqual(page.errors, []);
+    assert.deepEqual(page.outsideRequests(), []);
+    await page.close();
+  },
+);
