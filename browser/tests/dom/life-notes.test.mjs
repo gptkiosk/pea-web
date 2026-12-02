@@ -158,6 +158,8 @@ test(
     const page = await openConnectedPage(stack);
     const threads = () => page.evaluate(`document.getElementById('library-threads').textContent`);
     const newChat = async () => {
+      // A page that has only just opened is still reading its library, and refuses until it has.
+      await page.waitFor(`!document.getElementById('library-storage').disabled`, 'the library to be ready', 20000);
       await page.evaluate(`document.getElementById('library-new-chat').click()`);
       await page.waitFor(`document.getElementById('review').open`, 'the new chat review');
     };
