@@ -23,6 +23,12 @@ Storage note for anyone testing: a library or board unlocked by `0.1.0-dev.16` o
 
 Resume: branch from `main`, keep one bounded slice per pull request, stage named files, run the four checks above before every commit, and add a dated section here with exact source, tests and limits. Do not infer provider authority, private runtime state or deployment permission from this handoff; any operator-run preview is documented outside this repository.
 
+## Dependabot watches the workflow's actions — 2026-12-07
+
+`.github/dependabot.yml` is new: weekly (Sunday 09:00 America/New_York) update proposals for the GitHub Actions pinned in `.github/workflows/checks.yml`, held back seven days after a release. `tools/check_repository.py` lists the file as public source, so it is now also required to be present. No application, gateway or test source changed, and no dependency version changed.
+
+Checks: `python3 tools/check_repository.py` and `python3 browser/server/check_source.py` pass with the two files staged. Not observed: Dependabot actually opening a pull request; that needs the file on `main`. Next action: when its first pull request arrives, check the proposed commit SHA against the action's release tag before merging.
+
 ## Clearing a conversation with or without keeping it — 2026-12-02
 
 Version `0.1.0-rc.4.dev.93`. Asked for by the owner: “would like to clear chat window with or without a background save.”

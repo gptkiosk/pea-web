@@ -27,7 +27,7 @@ for name in mac_names:
         raise SystemExit('Unsafe Mac launcher path.')
 root_files = {'README.md', 'LICENSE', 'NOTICE', 'AGENTS.md', 'HANDOFF.md', 'SECURITY.md',
               'CONTRIBUTING.md', 'SPLIT-ORIGIN.json', '.gitignore', 'tools/check_repository.py',
-              '.github/workflows/checks.yml', '.github/PULL_REQUEST_TEMPLATE.md',
+              '.github/workflows/checks.yml', '.github/dependabot.yml', '.github/PULL_REQUEST_TEMPLATE.md',
               '.github/ISSUE_TEMPLATE/improvement.yml'}
 allowed = root_files | {'browser/' + name for name in names} | {'mac/' + name for name in mac_names}
 blocked_parts = {'standalone', 'ios', 'voice_runtime', '.runtime', 'runtime', 'node_modules',
